@@ -140,5 +140,5 @@ Backend **moodify-backend** membuat akun demo secara otomatis (seed) saat databa
 
 1. Import repositori ini ke Vercel. Pengaturan build sudah tersedia di `vercel.json` (`bun install`, `bun run build`, output `dist`, rewrite SPA ke `index.html`).
 2. Di **Project Settings → Environment Variables**, tambahkan `VITE_API_URL` berisi URL backend yang sudah dideploy (tanpa `/api`).
-3. Di sisi backend, isi variabel `CLIENT_URL` dengan origin Vercel (mis. `https://moodify-frontend.vercel.app`, tanpa `/` di akhir) agar lolos konfigurasi CORS. Backend saat ini hanya menerima **satu** origin di `CLIENT_URL`; nilai berisi beberapa URL dipisah koma tidak akan berfungsi.
+3. Di sisi backend, masukkan origin Vercel ke variabel `CLIENT_URL` agar lolos konfigurasi CORS. Beberapa origin dapat dipisah koma, mis. `CLIENT_URL=http://localhost:5173,https://moodify-frontend.vercel.app`.
 4. Deploy ulang setiap kali `VITE_API_URL` diubah.
