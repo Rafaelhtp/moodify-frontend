@@ -149,4 +149,21 @@ describe('apiClient interceptors & handleApiError', () => {
     expect(clientModule.default.defaults.baseURL).toBe('http://localhost:5000/api');
     delete import.meta.env.VITE_API_URL;
   });
+
+  it('falls back to localhost backend only in development when VITE_API_URL is empty', async () => {
+    const originalDev = import.meta.env.DEV;
+    delete import.meta.env.VITE_API_URL;
+
+    vi.resetModules();
+    import.meta.env.DEV = true;
+    const devModule = await import('../../services/client');
+    expect(devModule.default.defaults.baseURL).toBe('http://localhost:5000/api');
+
+    vi.resetModules();
+    import.meta.env.DEV = false;
+    const prodModule = await import('../../services/client');
+    expect(prodModule.default.defaults.baseURL).toBe('/api');
+
+    import.meta.env.DEV = originalDev;
+  });
 });

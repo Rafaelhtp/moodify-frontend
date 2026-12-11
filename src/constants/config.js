@@ -2,6 +2,10 @@
 
 import { COLORS } from './colors';
 
+// Fallback base URL backend (moodify-backend, PORT default 5000) yang HANYA dipakai saat development
+// bila VITE_API_URL tidak diisi. Pada build produksi, VITE_API_URL wajib diatur.
+export const DEV_API_URL = 'http://localhost:5000';
+
 export const TOKEN_STORAGE_KEY = 'moodify_token';
 export const UNAUTHORIZED_EVENT = 'moodify:unauthorized';
 export const API_TIMEOUT_MS = 15000;

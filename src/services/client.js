@@ -1,13 +1,15 @@
 // Konfigurasi Axios client beserta interceptor token JWT dan penanganan error global tanpa full reload SPA
 import axios from 'axios';
 import { normalizeBaseUrl } from '../utils/imageUrl';
-import { API_TIMEOUT_MS, UNAUTHORIZED_EVENT } from '../constants/config';
+import { API_TIMEOUT_MS, DEV_API_URL, UNAUTHORIZED_EVENT } from '../constants/config';
 import { MESSAGES } from '../constants/messages';
 import { API_ROUTES } from '../constants/routes';
 import { getToken, clearToken } from './tokenStorage';
 
-const DEFAULT_API_URL = 'http://localhost:5000';
-const rawApiUrl = import.meta.env.VITE_API_URL || DEFAULT_API_URL;
+// Base URL backend diambil dari VITE_API_URL. Fallback localhost hanya berlaku di mode development;
+// di produksi tanpa VITE_API_URL, request diarahkan ke /api pada origin yang sama.
+const fallbackApiUrl = import.meta.env.DEV ? DEV_API_URL : '';
+const rawApiUrl = import.meta.env.VITE_API_URL || fallbackApiUrl;
 const cleanApiUrl = normalizeBaseUrl(rawApiUrl);
 const baseURL = cleanApiUrl.endsWith('/api') ? cleanApiUrl : `${cleanApiUrl}/api`;
 

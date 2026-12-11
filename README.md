@@ -1,114 +1,144 @@
-# Moodify — Jurnal Mood Harian & Rekomendasi Playlist (Bun Monorepo)
+# moodify-frontend
 
-**Moodify** adalah aplikasi web jurnal mood harian yang dilengkapi rekomendasi playlist musik sesuai suasana hati serta visualisasi grafik perkembangan emosi dan tingkat energi mingguan. Repositori ini menggunakan arsitektur **Bun Workspaces (`backend` & `frontend`)** dengan satu lockfile tunggal (`bun.lock`) di root repositori agar terintegrasi penuh dengan pipeline CI/CD Jenkins.
+**Moodify** adalah aplikasi web jurnal mood harian yang dilengkapi rekomendasi lagu sesuai suasana hati, serta grafik perkembangan emosi dan tingkat energi mingguan.
+
+Repositori ini **khusus berisi aplikasi frontend** (Single Page Application). REST API dikelola terpisah di repositori **[moodify-backend](https://github.com/Rafaelhtp/moodify-backend)**. Frontend berkomunikasi dengan backend melalui HTTP menggunakan base URL yang diatur lewat variabel `VITE_API_URL`.
+
+> Sebelumnya repositori ini bernama `ifs24040-pabwe2026-proyek1`.
 
 ---
 
-## 1. Struktur Repositori
+## Tautan Terkait
+
+| Item | Tautan |
+| :--- | :--- |
+| **Live Demo (Vercel)** | _Belum tersedia — isi dengan URL deployment Vercel_ |
+| **Backend API URL** | _Belum tersedia — isi dengan URL backend yang sudah dideploy (Render/Railway)_ |
+| **Repositori Backend** | [github.com/Rafaelhtp/moodify-backend](https://github.com/Rafaelhtp/moodify-backend) |
+
+---
+
+## Arsitektur
 
 ```text
-moodify/
-├── backend/                  # Workspace Backend REST API (Express + bun:sqlite)
-│   ├── src/
-│   │   ├── app.js            # Konfigurasi Express + penyajian statis SPA frontend/dist
-│   │   ├── server.js         # Entry point HTTP server (port 5000)
-│   │   ├── db.js             # Koneksi SQLite (bun:sqlite) + auto-schema & auto-seed
-│   │   ├── schema.sql        # Skema tabel SQLite (users, moods, entries, songs)
-│   │   ├── seed.js           # Data awal (7 mood, 35 lagu, akun demo, 22 entri jurnal)
-│   │   ├── middleware.js     # Autentikasi JWT, upload Multer, validasi, error handler
-│   │   └── routes/           # Endpoint API (auth, moods, entries, songs, stats)
-│   ├── tests/
-│   │   └── api.test.js       # Integration test API (bun:test + native fetch)
-│   ├── uploads/              # Direktori penyimpanan foto jurnal & sampul lagu
-│   └── package.json
-├── frontend/                 # Workspace Frontend SPA (React 18 + Vite + Tailwind CSS)
-│   ├── src/
-│   │   ├── api/              # Axios client & modul pemanggil API
-│   │   ├── components/       # Komponen UI (MoodBlob SVG, SoundtrackCard, MoodChart, dll.)
-│   │   ├── context/          # AuthContext (sesi JWT)
-│   │   ├── hooks/            # Custom hooks (useFetch, useDebounce, useMoods)
-│   │   ├── pages/            # Halaman (Login, Register, Dashboard, Journal, EntryForm, Stats, Songs, Moods)
-│   │   └── utils/            # Helper tanggal lokal, validasi, dan URL gambar
-│   └── package.json
-├── Jenkinsfile               # Pipeline CI/CD Deklaratif Kampus
-├── sonar-project.properties  # Konfigurasi analisis kualitas kode SonarQube
-├── vitest.config.js          # Konfigurasi runner coverage lcov untuk CI
-├── .env.example              # Contoh variabel lingkungan
-├── package.json              # Root Bun Workspace (workspaces: ["backend", "frontend"])
-└── bun.lock                  # Lockfile tunggal Bun di root
+┌──────────────────────────┐   HTTPS + JWT (Bearer)   ┌──────────────────────────┐
+│  moodify-frontend        │ ───────────────────────► │  moodify-backend         │
+│  React + Vite (Vercel)   │   ${VITE_API_URL}/api/*  │  Express + Turso/libSQL  │
+└──────────────────────────┘                          └──────────────────────────┘
+```
+
+- **Frontend (repositori ini)**: React 18, Vite, Tailwind CSS. Berupa build statis yang di-deploy ke Vercel.
+- **Backend ([moodify-backend](https://github.com/Rafaelhtp/moodify-backend))**: Express.js dengan database Turso/libSQL (`@libsql/client`), autentikasi JWT, upload gambar (Multer). Berjalan di port `5000` secara default.
+
+---
+
+## Tech Stack
+
+- **Framework & Build**: React 18, Vite 6
+- **Styling**: Tailwind CSS 3, `lucide-react` (ikon), `@fontsource-variable/plus-jakarta-sans`
+- **Routing & Data**: React Router DOM v6, Axios (interceptor JWT dan penanganan error global), Recharts
+- **Testing**: Vitest + Testing Library + jsdom, coverage `v8` (`coverage/lcov.info`)
+- **CI/CD**: Jenkins (Trivy Security Scan, SonarQube Analysis, Quality Gate), deployment Vercel
+
+---
+
+## Struktur Proyek
+
+```text
+moodify-frontend/
+├── public/               # Aset statis (_redirects, robots.txt)
+├── src/
+│   ├── components/       # Komponen UI (auth, common, entries, form, layout, moods, songs)
+│   ├── constants/        # Konfigurasi global, warna, pesan, dan route
+│   ├── context/          # AuthContext (sesi JWT)
+│   ├── hooks/            # Custom hooks (useFetch, useDebounce, useMoods, dll.)
+│   ├── pages/            # Halaman (Login, Register, Dashboard, Journal, EntryForm, Stats, Songs, Moods)
+│   ├── services/         # Axios client (client.js) dan modul pemanggil API
+│   ├── tests/            # Unit test Vitest
+│   └── utils/            # Helper tanggal, validasi, URL gambar
+├── .env.example          # Contoh variabel lingkungan (VITE_API_URL)
+├── vite.config.js
+├── vitest.config.js
+├── vercel.json           # Konfigurasi build & rewrite SPA di Vercel
+├── Jenkinsfile
+└── sonar-project.properties
 ```
 
 ---
 
-## 2. Tech Stack
+## Instalasi & Menjalankan Lokal
 
-- **Runtime & Package Manager**: **Bun** (Workspaces)
-- **Backend**: Express.js, SQLite (`bun:sqlite`), JWT (`jsonwebtoken`), `bcryptjs`, `multer`, `express-validator`
-- **Frontend**: React 18, Vite, React Router DOM v6, Axios, Recharts, Tailwind CSS (tema *Soft Organic Aesthetic*: *Frost*, *Iced Denim*, *Pistachio*), `lucide-react`, `@fontsource-variable/plus-jakarta-sans`
-- **Testing & CI/CD**: `bun test` / Vitest (`lcov` coverage), Trivy Security Scan, SonarQube Analysis, Jenkins Pipeline
+### Prasyarat
 
----
+- Node.js `>= 22` (atau [Bun](https://bun.sh))
+- Backend [moodify-backend](https://github.com/Rafaelhtp/moodify-backend) berjalan secara lokal (default `http://localhost:5000`) atau sudah dideploy. Lihat README repositori backend untuk cara menjalankannya.
 
-## 3. Cara Menjalankan dari Nol (Mulai dari Clone)
-
-Anda dapat menginstal dan menjalankan seluruh proyek langsung dari **root repositori** menggunakan **Bun**:
+### Langkah-langkah
 
 ```bash
 # 1. Clone repositori
-git clone <URL_REPOSITORY_ANDA>
-cd ifs24040-pabwe2026-project
+git clone <URL_REPOSITORI_MOODIFY_FRONTEND>
+cd moodify-frontend
 
-# 2. Instal seluruh dependensi (backend & frontend sekaligus) dari root
-bun install
+# 2. Instal dependensi
+bun install        # atau: npm install
 
-# 3. Salin file .env.example menjadi .env
-# Untuk Windows (CMD / PowerShell):
-copy .env.example .env
+# 3. Salin file environment
+cp .env.example .env          # macOS / Linux / Git Bash
+copy .env.example .env        # Windows CMD / PowerShell
 
-# Untuk macOS / Linux:
-cp .env.example .env
+# 4. Atur VITE_API_URL di .env (lihat bagian Konfigurasi Environment)
 
-# 4. Jalankan server Backend di http://localhost:5000 (Terminal 1)
-bun run start
-
-# 5. Jalankan server pengembangan Frontend di http://localhost:5173 (Terminal 2)
-bun run dev
+# 5. Jalankan dev server di http://localhost:5173
+bun run dev        # atau: npm run dev
 ```
 
-> **Mode Satu Server (Production Preview)**:
-> Jika Anda menjalankan `bun run build` terlebih dahulu, maka perintah `bun run start` di port `5000` juga secara otomatis menyajikan hasil build frontend (`frontend/dist`) beserta seluruh endpoint `/api/*` dan `/uploads/*`.
+### Konfigurasi Environment
+
+| Variabel | Contoh | Keterangan |
+| :--- | :--- | :--- |
+| `VITE_API_URL` | `http://localhost:5000` | Base URL backend **tanpa** akhiran `/api`; prefix `/api` ditambahkan otomatis oleh `src/services/client.js`. |
+
+- Saat development, jika `VITE_API_URL` dikosongkan, frontend memakai fallback `http://localhost:5000`.
+- Pada build produksi **tidak ada fallback ke localhost**: tanpa `VITE_API_URL`, request diarahkan ke `/api` pada origin yang sama. Karena itu, `VITE_API_URL` wajib diatur saat build untuk deployment.
+- Nilai `VITE_*` ditanam ke bundle saat build. Setelah mengubahnya, jalankan ulang dev server atau build ulang.
+
+### Menjalankan Unit Test
+
+```bash
+bun run test       # atau: npm test  (menjalankan: vitest run --coverage)
+npx vitest         # mode watch saat development
+```
+
+Laporan coverage dihasilkan di `coverage/lcov.info` dan dipakai oleh SonarQube.
+
+### Daftar Script
+
+| Perintah | Deskripsi |
+| :--- | :--- |
+| `bun run dev` / `npm run dev` | Menjalankan dev server Vite di `http://localhost:5173` |
+| `bun run build` / `npm run build` | Membangun aset produksi ke folder `dist/` |
+| `bun run preview` / `npm run preview` | Menjalankan preview hasil build di `http://localhost:4173` |
+| `bun run test` / `npm test` | Menjalankan unit test Vitest beserta coverage |
 
 ---
 
-## 4. Akun Demo
+## Akun Demo
 
-Gunakan akun berikut untuk langsung mencoba fitur aplikasi (atau klik tombol **"Masuk dengan Akun Demo (1 Klik)"** berwarna *Pistachio* di halaman Login):
+Backend **moodify-backend** membuat akun demo secara otomatis (seed) saat database masih kosong pada inisialisasi pertama. Akun ini juga dipakai oleh tombol **"Masuk dengan Akun Demo (1 Klik)"** di halaman Login.
 
 | Field | Nilai |
 | :--- | :--- |
 | **Email** | `demo@moodify.com` |
 | **Password** | `demo12345` |
 
----
-
-## 5. Daftar Perintah Script di Root (`package.json`)
-
-| Perintah | Deskripsi |
-| :--- | :--- |
-| `bun install` | Menginstal dependensi seluruh workspace (`backend` & `frontend`) |
-| `bun run start` | Menjalankan server backend di `http://localhost:5000` |
-| `bun run dev` | Menjalankan dev server frontend Vite di `http://localhost:5173` |
-| `bun run dev:backend` | Menjalankan backend dengan mode `--watch` |
-| `bun run build` | Membangun aset produksi frontend ke `frontend/dist/` |
-| `bun test` / `bun run test` | Menjalankan pengujian otomatis beserta laporan coverage `coverage/lcov.info` |
+> Kredensial di atas adalah nilai default seed backend. Akun demo hanya tersedia jika backend yang dipakai sudah menjalankan seed, dan tidak berlaku bila operator backend mengubahnya lewat variabel `DEMO_EMAIL` / `DEMO_CREDENTIAL`. Jangan simpan data pribadi di akun demo karena dapat diakses siapa saja.
 
 ---
 
-## 6. Panduan Deploy
+## Deploy ke Vercel
 
-1. **Fullstack dalam Satu Layanan / Pipeline Kampus**:
-   - Jalankan `bun install`, `bun run build`, dan `bun run start`.
-   - Atur variabel environment `JWT_SECRET`, `PORT=5000`, `DB_PATH`, dan `UPLOAD_DIR` pada direktori yang dapat ditulis (*writable persistent storage*).
-2. **Terpisah (Backend di Render/Railway & Frontend di Vercel/Netlify)**:
-   - **Backend**: Root directory `backend` (atau dari root dengan start command `bun run start`), set `CLIENT_URL` ke domain frontend.
-   - **Frontend**: Root directory `frontend`, build command `bun install && bun run build`, output directory `dist`, dan set `VITE_API_URL` ke URL backend (tanpa `/api`). Ingat bahwa nilai `VITE_API_URL` ditanam saat proses build.
+1. Import repositori ini ke Vercel. Pengaturan build sudah tersedia di `vercel.json` (`bun install`, `bun run build`, output `dist`, rewrite SPA ke `index.html`).
+2. Di **Project Settings → Environment Variables**, tambahkan `VITE_API_URL` berisi URL backend yang sudah dideploy (tanpa `/api`).
+3. Di sisi backend, isi variabel `CLIENT_URL` dengan origin Vercel (mis. `https://moodify-frontend.vercel.app`, tanpa `/` di akhir) agar lolos konfigurasi CORS. Backend saat ini hanya menerima **satu** origin di `CLIENT_URL`; nilai berisi beberapa URL dipisah koma tidak akan berfungsi.
+4. Deploy ulang setiap kali `VITE_API_URL` diubah.
